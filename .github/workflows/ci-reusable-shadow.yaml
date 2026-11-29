@@ -1,14 +1,28 @@
 name: Reusable CI Shadow
+
 on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   backend:
     name: Backend
     uses: Rizz404/platform-workflows/.github/workflows/ci-java.yaml@c35489fe7e2e5318ada81748b9ff782f88343628
     with:
-      java-version: "GANTI_VERSI_JAVA_ACTUAL"
+      java-version: "25"
       working-directory: "."
+
+  container:
+    name: Container
+    needs: backend
+    uses: Rizz404/platform-workflows/.github/workflows/container-build.yaml@d0b6cbf843f070553981ea77c018aff027470ff4
+    with:
+      image-name: docker.io/rizz404/portfolio-api
+      container-port: 8080
+      health-path: /api/v1/actuator/health/core
+      smoke-compose-file: compose.ci-smoke.yaml
+      publish: false

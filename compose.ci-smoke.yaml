@@ -1,0 +1,40 @@
+services:
+  db:
+    image: docker.io/library/postgres:18-alpine@sha256:68e33adb18d9962952f00d5e3b8644305e10e375f98dd652bf6ee6a1836314ba
+    environment:
+      POSTGRES_DB: portfolio_ci
+      POSTGRES_USER: portfolio_ci
+      POSTGRES_PASSWORD: portfolio_ci_only
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U portfolio_ci -d portfolio_ci"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: docker.io/library/redis:7-alpine@sha256:e4ee3e03ce8f75471f40937a7c6b2b0e500390b6812fcdf5cb32c01295ded446
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    image: "${APP_IMAGE:?APP_IMAGE is required}"
+    pull_policy: never
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/portfolio_ci
+      SPRING_DATASOURCE_USERNAME: portfolio_ci
+      SPRING_DATASOURCE_PASSWORD: portfolio_ci_only
+      SPRING_DATA_REDIS_HOST: redis
+      # Tambahkan JWT dan konfigurasi wajib lain dari contract aktual (dummy CI).
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1::8080"
+    security_opt:
+      - no-new-privileges:true
