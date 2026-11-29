@@ -39,15 +39,15 @@ jobs:
               exit 1
           fi
 
-          WORKFLOW_ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml" --jq '.id')
+          WORKFLOW_ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yaml" --jq '.id')
 
           RUN=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID")
 
-          jq -e --argjson workflow_id "$WORKFLOW_ID" '.workflow_id == $workflow_id and .head_branch == "main" and .event == "workflow_run" and .status == "completed" and .conclusion == "success"' <<< "$RUN" > /dev/null
+          jq -e --argjson workflow_id "$WORKFLOW_ID" --arg repo "$GITHUB_REPOSITORY" '.workflow_id == $workflow_id and .head_repository.full_name == $repo and .head_branch == "main" and .event == "push" and .status == "completed" and .conclusion == "success"' <<< "$RUN" > /dev/null
 
           ATTEMPT=$(jq -r '.run_attempt' <<< "$RUN")
 
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs" | jq -e 'any(.jobs[]; .name == "Deploy to Staging" and .conclusion == "success") and any(.jobs[]; .name == "Container Security Scan" and .conclusion == "success")' > /dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs" | jq -e 'any(.jobs[]; .name == "Deploy to Staging" and .conclusion == "success") and any(.jobs[]; .name == "Container / Container Build & Security" and .conclusion == "success") and any(.jobs[]; .name == "Build and Test" and .conclusion == "success") and any(.jobs[]; .name == "Filesystem Security Scan" and .conclusion == "success")' > /dev/null
 
           RELEASE_DIR=$(mktemp -d)
           trap 'rm -rf "$RELEASE_DIR"' EXIT
@@ -60,6 +60,11 @@ jobs:
 
           DIGEST=$(jq -r '.digest' "$MANIFEST")
           COMMIT=$(jq -r '.commit' "$MANIFEST")
+
+          if [[ "$COMMIT" != "$(jq -r '.head_sha' <<< "$RUN")" ]]; then
+            echo "Release manifest commit does not match workflow run." >&2
+            exit 1
+          fi
 
           echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
           echo "commit=$COMMIT" >> "$GITHUB_OUTPUT"
