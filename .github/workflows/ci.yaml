@@ -25,7 +25,7 @@ jobs:
       registry-username: ${{ vars.DOCKERHUB_USERNAME }}
       image-name: docker.io/rizz404/portfolio-api
       container-port: 8080
-      health-path: /api/v1/actuator/health/ci-intentional-failure
+      health-path: /api/v1/actuator/health/core
       smoke-compose-file: compose.ci-smoke.yaml
       publish: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     secrets:
