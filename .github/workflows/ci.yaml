@@ -2,36 +2,53 @@ name: Continuous Integration
 
 on:
   push:
+    branches: [main]
   pull_request:
-    branches:
-      - main
+    branches: [main]
 
 permissions:
   contents: read
 
 jobs:
+  backend:
+    name: Backend
+    uses: Rizz404/platform-workflows/.github/workflows/ci-java.yaml@c35489fe7e2e5318ada81748b9ff782f88343628
+    with:
+      java-version: "25"
+      working-directory: "."
+
+  container:
+    name: Container
+    needs: [backend, security]
+    uses: Rizz404/platform-workflows/.github/workflows/container-build.yaml@99a1cb868d636191d6a6e1299e20a994da5c5dd4
+    with:
+      image-name: docker.io/rizz404/portfolio-api
+      container-port: 8080
+      health-path: /api/v1/actuator/health/core
+      smoke-compose-file: compose.ci-smoke.yaml
+      publish: false
+
   test:
     name: Build and Test
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-
+    needs: [backend, security, container]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - name: Set up Java 25
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
-        with:
-          distribution: temurin
-          java-version: "25"
-          cache: maven
-
-      - name: Run automated tests
+      - name: Verify required CI gates
+        shell: bash
+        env:
+          BACKEND_RESULT: ${{ needs.backend.result }}
+          SECURITY_RESULT: ${{ needs.security.result }}
+          CONTAINER_RESULT: ${{ needs.container.result }}
         run: |
-          chmod +x ./mvnw
-          ./mvnw --batch-mode --no-transfer-progress clean verify
+          set -euo pipefail
+
+          test "$BACKEND_RESULT" = "success"
+          test "$SECURITY_RESULT" = "success"
+          test "$CONTAINER_RESULT" = "success"
+
+          echo "All required CI gates passed"
 
   security:
     name: Filesystem Security Scan
