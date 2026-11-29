@@ -24,14 +24,22 @@ services:
     pull_policy: never
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://db:5432/portfolio_ci
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/portfolio_ci
       SPRING_DATASOURCE_USERNAME: portfolio_ci
       SPRING_DATASOURCE_PASSWORD: portfolio_ci_only
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: "6379"
-      JWT_SECRET: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZg"
+
+      JWT_SECRET: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZg=="
       JWT_EXPIRATION: "3600000"
       JWT_REFRESH_EXPIRATION: "604800000"
+
+      CORS_ALLOWED_ORIGINS: http://localhost:5173
+
+      CLOUDINARY_CLOUD_NAME: ci-dummy
+      CLOUDINARY_API_KEY: ci-dummy-key
+      CLOUDINARY_API_SECRET: ci-dummy-secret
     depends_on:
       db:
         condition: service_healthy
