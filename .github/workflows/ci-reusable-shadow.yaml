@@ -19,7 +19,7 @@ jobs:
   container:
     name: Container
     needs: backend
-    uses: Rizz404/platform-workflows/.github/workflows/container-build.yaml@d0b6cbf843f070553981ea77c018aff027470ff4
+    uses: Rizz404/platform-workflows/.github/workflows/container-build.yaml@bfcae5de2ce064d5f3a4b95f089119a31a6939af
     with:
       image-name: docker.io/rizz404/portfolio-api
       container-port: 8080

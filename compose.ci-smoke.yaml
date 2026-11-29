@@ -29,7 +29,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: portfolio_ci_only
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: "6379"
-      JWT_SECRET: "portfolio-ci-only-dummy-key-not-for-production-0123456789ABCDEFGH"
+      JWT_SECRET: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZg"
       JWT_EXPIRATION: "3600000"
       JWT_REFRESH_EXPIRATION: "604800000"
     depends_on:
