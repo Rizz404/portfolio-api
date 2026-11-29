@@ -1,0 +1,14 @@
+name: Reusable CI Shadow
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backend:
+    name: Backend
+    uses: Rizz404/platform-workflows/.github/workflows/ci-java.yaml@c35489fe7e2e5318ada81748b9ff782f88343628
+    with:
+      java-version: "GANTI_VERSI_JAVA_ACTUAL"
+      working-directory: "."
