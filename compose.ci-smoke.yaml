@@ -28,7 +28,10 @@ services:
       SPRING_DATASOURCE_USERNAME: portfolio_ci
       SPRING_DATASOURCE_PASSWORD: portfolio_ci_only
       SPRING_DATA_REDIS_HOST: redis
-      # Tambahkan JWT dan konfigurasi wajib lain dari contract aktual (dummy CI).
+      SPRING_DATA_REDIS_PORT: "6379"
+      JWT_SECRET: "portfolio-ci-only-dummy-key-not-for-production-0123456789ABCDEFGH"
+      JWT_EXPIRATION: "3600000"
+      JWT_REFRESH_EXPIRATION: "604800000"
     depends_on:
       db:
         condition: service_healthy
