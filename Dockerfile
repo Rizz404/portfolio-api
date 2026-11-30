@@ -1,5 +1,5 @@
 # ---- Stage build ----
-FROM docker.io/eclipse-temurin:25-jdk-alpine AS build
+FROM docker.io/library/eclipse-temurin:25-jdk-alpine@sha256:22edbb1021420ae6e248519d1af07577742314d67d4c60fcbb2e285b7e47fa78 AS build
 WORKDIR /app
 
 # * Selalu inget kalo argument paling akhir pada COPY itu destinationnya
@@ -14,7 +14,7 @@ RUN --mount=type=cache,target=/root/.m2 \
     ./mvnw clean package -DskipTests -B
 
 # ---- Stage serve ----
-FROM docker.io/eclipse-temurin:25-jre-alpine AS runtime
+FROM docker.io/library/eclipse-temurin:25-jre-alpine@sha256:69c2a26e9894016e274c880fa542956d005b3755f84db765145185e87405bd89 AS runtime
 WORKDIR /app
 
 # * Backslash itu biar gak numpuk di satu line, jadi lebih clean
