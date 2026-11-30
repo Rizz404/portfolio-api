@@ -12,7 +12,7 @@ permissions:
 jobs:
   backend:
     name: Backend
-    uses: Rizz404/platform-workflows/.github/workflows/ci-java.yaml@c35489fe7e2e5318ada81748b9ff782f88343628
+    uses: Rizz404/platform-workflows/.github/workflows/ci-java.yaml@039c30386402e7df67b3e0f226228f59a0703982
     with:
       java-version: "25"
       working-directory: "."
@@ -20,7 +20,7 @@ jobs:
   container:
     name: Container
     needs: [backend, security]
-    uses: Rizz404/platform-workflows/.github/workflows/container-build.yaml@99a1cb868d636191d6a6e1299e20a994da5c5dd4 # v0.4.1
+    uses: Rizz404/platform-workflows/.github/workflows/container-build.yaml@039c30386402e7df67b3e0f226228f59a0703982 # v0.5.0
     with:
       registry-username: ${{ vars.DOCKERHUB_USERNAME }}
       image-name: docker.io/rizz404/portfolio-api
