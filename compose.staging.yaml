@@ -2,7 +2,7 @@ name: portfolio-api-staging
 
 services:
   db:
-    image: docker.io/postgres:18-alpine
+    image: docker.io/library/postgres@sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5
     restart: unless-stopped
     environment:
       POSTGRES_DB: portfolio_staging
@@ -23,7 +23,7 @@ services:
       options: { max-size: "10m", max-file: "3" }
 
   redis:
-    image: docker.io/redis:7-alpine
+    image: docker.io/library/redis@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499
     restart: unless-stopped
     command:
       - redis-server

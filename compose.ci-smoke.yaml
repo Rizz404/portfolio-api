@@ -1,6 +1,6 @@
 services:
   db:
-    image: docker.io/library/postgres:18-alpine@sha256:68e33adb18d9962952f00d5e3b8644305e10e375f98dd652bf6ee6a1836314ba
+    image: docker.io/library/postgres@sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5
     environment:
       POSTGRES_DB: portfolio_ci
       POSTGRES_USER: portfolio_ci
@@ -12,7 +12,7 @@ services:
       retries: 20
 
   redis:
-    image: docker.io/library/redis:7-alpine@sha256:e4ee3e03ce8f75471f40937a7c6b2b0e500390b6812fcdf5cb32c01295ded446
+    image: docker.io/library/redis@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499
     healthcheck:
       test: [CMD, redis-cli, ping]
       interval: 3s
