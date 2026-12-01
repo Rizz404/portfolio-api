@@ -4,6 +4,7 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -77,7 +78,8 @@ class AdvancedFilteringIntegrationTests {
                 new BlogController(context.getBean(BlogService.class)),
                 new BlogAttachmentController(context.getBean(BlogAttachmentService.class)),
                 new ExperienceController(context.getBean(ExperienceService.class)),
-                new UserController(context.getBean(UserService.class)))
+                new UserController(context.getBean(UserService.class)),
+                new ProfileController(context.getBean(ProfileService.class)))
             .setControllerAdvice(new GlobalExceptionHandler())
             .setLocaleResolver(new WebConfig().localeResolver())
             .build();
@@ -615,6 +617,52 @@ class AdvancedFilteringIntegrationTests {
     mvc.perform(patch("/projects/999/pin")).andExpect(status().isNotFound());
   }
 
+  @Test
+  void profileFollowsTheRequestLocaleAndFallsBackToEnglish() throws Exception {
+    mvc.perform(get("/profile").header("Accept-Language", "en"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.displayName").value("Rizqiansyah Ramadhan"))
+        .andExpect(jsonPath("$.data.resolvedLocale").value("en"))
+        .andExpect(jsonPath("$.data.aboutTitle").value("Building reliable software,"))
+        .andExpect(jsonPath("$.data.socialLinks[0].platform").value("GITHUB"));
+    mvc.perform(get("/profile").header("Accept-Language", "id"))
+        .andExpect(jsonPath("$.data.resolvedLocale").value("id"))
+        .andExpect(jsonPath("$.data.aboutTitle").value("Membangun software yang andal,"));
+    mvc.perform(get("/profile").header("Accept-Language", "fr"))
+        .andExpect(jsonPath("$.data.resolvedLocale").value("en"));
+  }
+
+  @Test
+  void putProfileReplacesContentAndTranslations() throws Exception {
+    String body =
+        """
+        {
+          "displayName": "New Name",
+          "email": "me@example.com",
+          "galleryImages": ["https://example.com/a.png"],
+          "socialLinks": [{"platform": "X", "url": "https://x.com/me", "label": "X", "order": 1}],
+          "translations": [{"locale": "en", "role": "Engineer", "aboutBody": "<p>Hi</p>"}]
+        }
+        """;
+    mvc.perform(
+            put("/profile")
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .content(body))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.displayName").value("New Name"))
+        .andExpect(jsonPath("$.data.galleryImages", contains("https://example.com/a.png")))
+        .andExpect(jsonPath("$.data.socialLinks[*].platform", contains("X")));
+    // * Locale 'id' tidak dikirim lagi, jadi dihapus dan request 'id' jatuh ke 'en'
+    mvc.perform(get("/profile").header("Accept-Language", "id"))
+        .andExpect(jsonPath("$.data.resolvedLocale").value("en"))
+        .andExpect(jsonPath("$.data.role").value("Engineer"));
+    mvc.perform(
+            put("/profile")
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .content("{\"displayName\": \"x\", \"translations\": [{\"locale\": \"id\"}]}"))
+        .andExpect(status().isBadRequest());
+  }
+
   @TestConfiguration
   @EnableJpaRepositories(basePackages = "com.api.rizz.portfolio_api.repository")
   @EnableTransactionManagement
@@ -627,7 +675,8 @@ class AdvancedFilteringIntegrationTests {
     BlogService.class,
     BlogAttachmentService.class,
     ExperienceService.class,
-    UserService.class
+    UserService.class,
+    ProfileService.class
   })
   static class Config {
     @Bean
