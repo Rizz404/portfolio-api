@@ -72,7 +72,7 @@ Semua endpoint mendukung `id`, `createdAt`, dan `updatedAt`. Field tambahan:
 
 | Endpoint | Field utama / relasi | Field translation |
 | --- | --- | --- |
-| `/projects` | `slug`, `status` | `name`, `description` |
+| `/projects` | `slug`, `status`, `pinnedAt` | `name`, `description` |
 | `/blogs` | `slug`, `isPublished`, `viewsCount`, `likesCount`, `dislikesCount` | `title`, `content` |
 | `/experiences` | `companyName`, `startDate`, `endDate`, `isCurrent` | `position`, `description` |
 | `/skills` | `name`, `category`, `logoUrl` | `description` |
@@ -88,7 +88,7 @@ tanpa prioritas bisnis khusus. Array/object seperti `jobdesks`, `projectTypes`,
 
 | Endpoint | Parameter tambahan |
 | --- | --- |
-| `/projects` | `search`, `status`, `slug`, `projectTypes`, `linkTypes`, `techStack` |
+| `/projects` | `search`, `status`, `slug`, `projectTypes`, `linkTypes`, `techStack`, `pinned` |
 | `/skills` | `search`, `category` |
 | `/uses` | `search`, `category` |
 | `/blogs` | `search`, `slug`, `isPublished`, `minViews`, `maxViews` |
@@ -107,7 +107,16 @@ case-sensitive. Semuanya menerima beberapa nilai. Memakai filter JSON pada field
 NULL tidak akan menghasilkan kecocokan. Pemeriksaan anggota/key menggunakan
 fungsi PostgreSQL [`jsonb_exists`](https://doxygen.postgresql.org/jsonb__op_8c_source.html).
 
-`isPublished` dan `isCurrent` mendukung `true` maupun `false`. Jika tidak dikirim,
+### Project yang di-pin
+
+Pada mode page (tanpa `cursor`), project dengan `pinned=true` selalu tampil
+duluan, diurutkan dari yang paling terakhir di-pin (`pinnedAt desc`), lalu diikuti
+urutan `sortBy`/`sortDir` yang diminta. Mode cursor tidak terpengaruh dan tetap
+`id desc`; pakai filter `pinned=true` untuk mengambil hanya project yang di-pin.
+`pinnedAt` diisi server saat project di-pin lewat `PATCH /projects/{id}/pin`,
+`PATCH /projects/{id}/unpin`, atau field `pinned` pada create/update.
+
+`pinned`, `isPublished`, dan `isCurrent` mendukung `true` maupun `false`. Jika tidak dikirim,
 tidak ada filter boolean. Experience `startDate` berarti tanggal mulai >= nilai
 parameter dan `endDate` berarti tanggal selesai <= nilai parameter (experience
 yang tanggal selesainya NULL tidak cocok). Tanggal memakai format `YYYY-MM-DD`.
@@ -131,6 +140,7 @@ yang tanggal selesainya NULL tidak cocok). Tanggal memakai format `YYYY-MM-DD`.
 
 ```http
 GET /api/v1/projects?status=active&projectTypes=backend&linkTypes=github
+GET /api/v1/projects?pinned=true&size=4
 GET /api/v1/projects?status=active,development&projectTypes=backend,api&techStack=Spring
 GET /api/v1/skills?category=framework,database&search=sql
 GET /api/v1/uses?category=software&ids=10,30
@@ -148,7 +158,8 @@ GET /api/v1/blog-attachments?sortBy=blogId&sortDir=asc
 ```
 
 Cache daftar mencakup locale, semua filter, sorting, dan pagination. Prefix cache
-daftar memakai `list:v4:` agar hasil sorting lama tidak dipakai kembali.
+daftar memakai `list:v4:` (project `list:v5:`, karena response-nya menambah
+`pinned`/`pinnedAt`) agar hasil lama tidak dipakai kembali.
 
 ## Pengujian PostgreSQL
 

@@ -52,6 +52,26 @@ public class FileUploadService {
     return uploadResult.get("secure_url").toString();
   }
 
+  // * Dokumen (PDF CV) di-upload sebagai resource_type=raw: delivery PDF bertipe "image" sering
+  // * diblokir di setelan akun Cloudinary. Public ID raw menyertakan ekstensi file.
+  public String uploadRawFile(MultipartFile file, String folderName) throws IOException {
+    validateFile(file);
+
+    Map<String, Object> options =
+        ObjectUtils.asMap(
+            "folder",
+            folderName,
+            "resource_type",
+            "raw",
+            "use_filename",
+            true,
+            "unique_filename",
+            true);
+
+    Map<?, ?> uploadResult = cloudinary.uploader().upload(file.getBytes(), options);
+    return uploadResult.get("secure_url").toString();
+  }
+
   public List<String> uploadFiles(List<MultipartFile> files, String folderName) throws IOException {
     if (files == null || files.isEmpty()) return new ArrayList<>();
 
@@ -97,15 +117,31 @@ public class FileUploadService {
     }
   }
 
+  private String extractRawPublicId(String fileUrl) {
+    try {
+      String afterUpload = fileUrl.split("/upload/")[1];
+      return afterUpload.matches("v\\d+/.*")
+          ? afterUpload.substring(afterUpload.indexOf("/") + 1)
+          : afterUpload;
+    } catch (Exception e) {
+      return null;
+    }
+  }
+
   // * Fitur baru: Menghapus banyak file sekaligus berdasarkan List URL-nya
   public void deleteFilesByUrls(List<String> fileUrls) {
     if (fileUrls == null || fileUrls.isEmpty()) return;
 
     for (String url : fileUrls) {
-      String publicId = extractCloudinaryPublicId(url);
+      boolean raw = url != null && url.contains("/raw/upload/");
+      String publicId = raw ? extractRawPublicId(url) : extractCloudinaryPublicId(url);
       if (publicId != null) {
         try {
-          deleteFile(publicId);
+          if (raw) {
+            cloudinary.uploader().destroy(publicId, ObjectUtils.asMap("resource_type", "raw"));
+          } else {
+            deleteFile(publicId);
+          }
         } catch (Exception e) {
           // Log error, tapi biarkan loop berlanjut ke file berikutnya
           System.err.println("Failed to remove cloudinary file: " + publicId);

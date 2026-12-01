@@ -14,7 +14,11 @@ import org.springframework.data.jpa.domain.Specification;
 public final class QuerySorting {
   private QuerySorting() {}
 
-  public record Plan(ResourceSort.Field field, Direction direction) {
+  /**
+   * @param pinnedFirst project yang di-pin selalu tampil duluan (pinned desc, pinnedAt desc)
+   *     sebelum order pilihan user. Hanya untuk project mode page; mode cursor tetap id desc murni.
+   */
+  public record Plan(ResourceSort.Field field, Direction direction, boolean pinnedFirst) {
     public <T> Specification<T> specification() {
       return (root, query, cb) -> {
         Join<T, ?> translation =
@@ -27,6 +31,10 @@ public final class QuerySorting {
             && query.getResultType() != Long.class
             && query.getResultType() != long.class) {
           List<jakarta.persistence.criteria.Order> criteriaOrders = new ArrayList<>();
+          if (pinnedFirst) {
+            criteriaOrders.add(cb.desc(root.get("pinned")));
+            criteriaOrders.add(cb.desc(root.get("pinnedAt")));
+          }
           Path<?> path = field.translated() ? translation.get(field.path()) : root;
           if (!field.translated()) {
             for (String component : field.path().split("\\.")) {
@@ -61,7 +69,8 @@ public final class QuerySorting {
       throw new IllegalArgumentException(
           "Cursor pagination only supports sortBy=id&sortDir=desc. Use page pagination for custom sorting.");
     }
-    return new Plan(field, parsedDirection);
+    boolean pinnedFirst = resource == ResourceSort.PROJECT && cursor == null;
+    return new Plan(field, parsedDirection, pinnedFirst);
   }
 
   private static String singleValue(String raw, String parameter, String defaultValue) {

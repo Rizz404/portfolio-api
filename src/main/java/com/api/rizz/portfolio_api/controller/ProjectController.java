@@ -180,6 +180,21 @@ public class ProjectController {
   }
 
   @PreAuthorize("isAuthenticated()")
+  @PatchMapping("/{id}/pin")
+  public ResponseEntity<SuccessResponse<ProjectResponse>> pinProject(@PathVariable("id") Long id) {
+    return ResponseEntity.ok(
+        new SuccessResponse<>("Project pinned", projectService.pinProject(id)));
+  }
+
+  @PreAuthorize("isAuthenticated()")
+  @PatchMapping("/{id}/unpin")
+  public ResponseEntity<SuccessResponse<ProjectResponse>> unpinProject(
+      @PathVariable("id") Long id) {
+    return ResponseEntity.ok(
+        new SuccessResponse<>("Project unpinned", projectService.unpinProject(id)));
+  }
+
+  @PreAuthorize("isAuthenticated()")
   @DeleteMapping("/{id}")
   public ResponseEntity<SuccessResponse<String>> deleteProject(@PathVariable("id") Long id) {
     projectService.deleteProject(id);

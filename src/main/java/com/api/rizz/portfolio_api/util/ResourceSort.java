@@ -5,7 +5,12 @@ import java.util.Map;
 
 /** Public sort names mapped to scalar entity or current-language translation fields. */
 public enum ResourceSort {
-  PROJECT(text("slug"), value("status"), translated("name"), translated("description")),
+  PROJECT(
+      text("slug"),
+      value("status"),
+      value("pinnedAt"),
+      translated("name"),
+      translated("description")),
   BLOG(
       text("slug"),
       value("isPublished"),

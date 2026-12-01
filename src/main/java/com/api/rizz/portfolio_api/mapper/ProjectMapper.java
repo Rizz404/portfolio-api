@@ -20,6 +20,8 @@ public interface ProjectMapper {
   // * translations dibangun manual di Service (butuh back-reference ke Project & locale
   // * fallback), bukan lewat MapStruct
   @Mapping(target = "translations", ignore = true)
+  @Mapping(target = "pinned", ignore = true)
+  @Mapping(target = "pinnedAt", ignore = true)
   Project toEntity(ProjectRequest request);
 
   // * MapStruct otomatis ubah Long ID ke String ID karena nama variabelnya sama!
@@ -35,6 +37,8 @@ public interface ProjectMapper {
 
   // Mapper bakal otomatis ngisi data dari Request ke Entity lama yang udah ada
   @Mapping(target = "translations", ignore = true)
+  @Mapping(target = "pinned", ignore = true)
+  @Mapping(target = "pinnedAt", ignore = true)
   void updateEntityFromRequest(ProjectRequest request, @MappingTarget Project entity);
 
   default LanguageCode currentLocale() {

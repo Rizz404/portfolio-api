@@ -21,7 +21,9 @@ public record ProjectRequest(
     Map<String, String> techStack,
     List<ProjectType> projectTypes,
     Map<LinkType, String> projectLinks,
-    List<String> deletedImageUrls) {
+    List<String> deletedImageUrls,
+    // * Opsional: null = tidak berubah. pinnedAt diatur service, bukan client.
+    Boolean pinned) {
 
   @AssertTrue(message = "Default locale (en) translation must be provided")
   public boolean isDefaultLocalePresent() {

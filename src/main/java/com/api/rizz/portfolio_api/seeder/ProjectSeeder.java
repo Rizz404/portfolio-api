@@ -24,6 +24,8 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ProjectSeeder {
   private static final int SEED_COUNT = 30;
+  // * Beberapa project awal di-pin biar section "Featured Projects" di Home langsung ada isinya
+  private static final int PINNED_COUNT = 4;
 
   private final ProjectRepository projectRepository;
   private final SnowflakeGenerator snowflakeGenerator;
@@ -59,6 +61,8 @@ public class ProjectSeeder {
               .projectLinks(randomProjectLinks())
               .techStack(randomTechStack())
               .projectTypes(randomProjectTypes())
+              .pinned(i < PINNED_COUNT)
+              .pinnedAt(i < PINNED_COUNT ? java.time.OffsetDateTime.now().minusMinutes(i) : null)
               .build();
 
       // * 'en' dan 'id' dibuat untuk SEMUA row biar perubahan i18n langsung kelihatan di frontend

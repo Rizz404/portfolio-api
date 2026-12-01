@@ -60,6 +60,15 @@ public class ProjectService {
     return enName.toLowerCase().replaceAll("[^a-z0-9]+", "-");
   }
 
+  // * pinnedAt diisi saat pinned berubah jadi true (yang terakhir di-pin tampil paling atas) dan
+  // * dikosongkan saat unpin. null = tidak berubah; pin ulang project yang sudah di-pin juga no-op
+  // * biar urutannya gak lompat.
+  private void applyPinned(Project project, Boolean pinned) {
+    if (pinned == null || pinned == project.isPinned()) return;
+    project.setPinned(pinned);
+    project.setPinnedAt(pinned ? OffsetDateTime.now() : null);
+  }
+
   private List<ProjectTranslation> buildTranslations(
       List<ProjectTranslationRequest> requests, Project project) {
     List<ProjectTranslation> translations = new ArrayList<>();
@@ -122,6 +131,7 @@ public class ProjectService {
       project.setId(newId);
       project.setSlug(generatedSlug);
       project.setTranslations(buildTranslations(projectRequest.translations(), project));
+      applyPinned(project, projectRequest.pinned());
 
       boolean hasLogoString =
           projectRequest.logoUrl() != null && !projectRequest.logoUrl().isBlank();
@@ -196,7 +206,7 @@ public class ProjectService {
   @Cacheable(
       cacheNames = CACHE_NAME,
       key =
-          "'list:v4:' + T(org.springframework.context.i18n.LocaleContextHolder).getLocale() + ':' + #search"
+          "'list:v5:' + T(org.springframework.context.i18n.LocaleContextHolder).getLocale() + ':' + #search"
               + " + ':' + #status + ':' + #cursor + ':' + #page + ':' + #size + ':' + #sortBy"
               + " + ':' + #sortDir + ':' + #filter")
   public Object findAllProjects(
@@ -251,6 +261,9 @@ public class ProjectService {
           if (!techStack.isEmpty()) {
             predicates.add(QueryFilters.jsonContainsAny(root, cb, "techStack", techStack));
           }
+          if (filter.getPinned() != null) {
+            predicates.add(cb.equal(root.get("pinned"), filter.getPinned()));
+          }
 
           // * Kalau pakai Cursor Pagination (Cari ID yang lebih kecil dari cursor)
           if (cursor != null) {
@@ -280,7 +293,8 @@ public class ProjectService {
   @Transactional(readOnly = true)
   @Cacheable(
       cacheNames = CACHE_NAME,
-      key = "T(org.springframework.context.i18n.LocaleContextHolder).getLocale() + ':' + #id")
+      key =
+          "'v2:' + T(org.springframework.context.i18n.LocaleContextHolder).getLocale() + ':' + #id")
   public ProjectResponse findProjectById(Long id) {
     Project project =
         projectRepository
@@ -312,6 +326,7 @@ public class ProjectService {
       // * orphanRemoval=true, replace reference-nya bikin HibernateException. Reconcile in-place
       // * (update locale yang sama, bukan delete+insert) biar gak tabrakan UNIQUE constraint.
       reconcileTranslations(project, projectRequest.translations());
+      applyPinned(project, projectRequest.pinned());
 
       boolean hasStringUrl =
           projectRequest.logoUrl() != null && !projectRequest.logoUrl().isBlank();
@@ -366,6 +381,28 @@ public class ProjectService {
     } catch (IOException e) {
       throw new RuntimeException("Error during update mutation: " + e.getMessage(), e);
     }
+  }
+
+  @Transactional
+  @CacheEvict(cacheNames = CACHE_NAME, allEntries = true)
+  public ProjectResponse pinProject(Long id) {
+    return setPinned(id, true);
+  }
+
+  @Transactional
+  @CacheEvict(cacheNames = CACHE_NAME, allEntries = true)
+  public ProjectResponse unpinProject(Long id) {
+    return setPinned(id, false);
+  }
+
+  private ProjectResponse setPinned(Long id, boolean pinned) {
+    Project project =
+        projectRepository
+            .findById(id)
+            .orElseThrow(
+                () -> new NoSuchElementException("Project with ID: %d not found".formatted(id)));
+    applyPinned(project, pinned);
+    return projectMapper.toResponse(projectRepository.save(project));
   }
 
   @Transactional
