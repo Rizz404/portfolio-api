@@ -38,11 +38,21 @@ class QueryFiltersTests {
   @Test
   void defaultsToIdOrderForCursorsAndCreatedDateForPages() {
     assertThat(QuerySorting.plan(ResourceSort.PROJECT, 100L, null, null))
-        .isEqualTo(new QuerySorting.Plan(ResourceSort.PROJECT.field("id"), Direction.DESC));
+        .isEqualTo(new QuerySorting.Plan(ResourceSort.PROJECT.field("id"), Direction.DESC, false));
     assertThat(QuerySorting.plan(ResourceSort.PROJECT, null, null, null))
-        .isEqualTo(new QuerySorting.Plan(ResourceSort.PROJECT.field("createdAt"), Direction.DESC));
+        .isEqualTo(
+            new QuerySorting.Plan(ResourceSort.PROJECT.field("createdAt"), Direction.DESC, true));
     assertThat(QuerySorting.plan(ResourceSort.PROJECT, null, "name", "asc"))
-        .isEqualTo(new QuerySorting.Plan(ResourceSort.PROJECT.field("name"), Direction.ASC));
+        .isEqualTo(new QuerySorting.Plan(ResourceSort.PROJECT.field("name"), Direction.ASC, true));
+  }
+
+  @Test
+  void putsPinnedProjectsFirstOnlyInProjectPageMode() {
+    assertThat(QuerySorting.plan(ResourceSort.PROJECT, null, null, null).pinnedFirst()).isTrue();
+    assertThat(QuerySorting.plan(ResourceSort.PROJECT, 100L, null, null).pinnedFirst()).isFalse();
+    assertThat(QuerySorting.plan(ResourceSort.BLOG, null, null, null).pinnedFirst()).isFalse();
+    assertThat(QuerySorting.plan(ResourceSort.PROJECT, null, "pinnedAt", "desc").field().name())
+        .isEqualTo("pinnedAt");
   }
 
   @Test

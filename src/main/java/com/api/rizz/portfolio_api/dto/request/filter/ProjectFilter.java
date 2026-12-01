@@ -13,4 +13,5 @@ public class ProjectFilter extends CommonFilter {
   private List<String> projectTypes;
   private List<String> linkTypes;
   private List<String> techStack;
+  private Boolean pinned;
 }

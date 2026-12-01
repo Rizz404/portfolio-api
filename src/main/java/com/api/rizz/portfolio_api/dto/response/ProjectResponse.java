@@ -24,5 +24,7 @@ public record ProjectResponse(
     Map<String, String> techStack,
     List<ProjectType> projectTypes,
     Map<LinkType, String> projectLinks,
+    boolean pinned,
+    OffsetDateTime pinnedAt,
     OffsetDateTime createdAt,
     OffsetDateTime updatedAt) {}

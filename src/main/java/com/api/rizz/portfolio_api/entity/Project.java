@@ -105,6 +105,15 @@ public class Project {
   @Column(name = "project_links", columnDefinition = "jsonb")
   Map<LinkType, String> projectLinks; // * Biar key value pair
 
+  // * Project yang di-pin tampil duluan di list mode page; pinnedAt (diisi service) menentukan
+  // * urutan antar project yang di-pin, yang terakhir di-pin paling atas.
+  @Builder.Default
+  @Column(nullable = false)
+  private boolean pinned = false;
+
+  @Column(name = "pinned_at")
+  private OffsetDateTime pinnedAt;
+
   @CreationTimestamp
   @Column(name = "created_at", updatable = false, nullable = false)
   private OffsetDateTime createdAt;

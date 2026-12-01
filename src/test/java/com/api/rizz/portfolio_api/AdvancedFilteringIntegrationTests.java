@@ -3,6 +3,7 @@ package com.api.rizz.portfolio_api;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -572,6 +573,46 @@ class AdvancedFilteringIntegrationTests {
     mvc.perform(get(path).param("sortDir", "asc", "desc")).andExpect(status().isBadRequest());
     mvc.perform(get(path).param("sortBy", "id", "id")).andExpect(status().isBadRequest());
     mvc.perform(get(path).param("sortDir", "asc", "asc")).andExpect(status().isBadRequest());
+  }
+
+  @Test
+  @Sql({"/filtering-fixtures.sql", "/pinning-fixtures.sql"})
+  void pageModeListsPinnedProjectsFirstThenTheRequestedOrder() throws Exception {
+    mvc.perform(get("/projects"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data[*].id", contains("10", "30", "50", "40", "20")))
+        .andExpect(jsonPath("$.data[0].pinned").value(true));
+    mvc.perform(get("/projects").param("sortBy", "id").param("sortDir", "asc"))
+        .andExpect(jsonPath("$.data[*].id", contains("10", "30", "20", "40", "50")));
+  }
+
+  @Test
+  @Sql({"/filtering-fixtures.sql", "/pinning-fixtures.sql"})
+  void filtersPinnedAndKeepsCursorModeInIdOrder() throws Exception {
+    mvc.perform(get("/projects").param("pinned", "true"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data[*].id", contains("10", "30")));
+    mvc.perform(get("/projects").param("pinned", "false").param("status", "active"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data[*].id", contains("40")));
+    mvc.perform(get("/projects").param("cursor", "60").param("size", "10"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data[*].id", contains("50", "40", "30", "20", "10")));
+  }
+
+  @Test
+  void pinAndUnpinSetAndClearPinnedAt() throws Exception {
+    mvc.perform(patch("/projects/20/pin"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.pinned").value(true))
+        .andExpect(jsonPath("$.data.pinnedAt").isNotEmpty());
+    mvc.perform(get("/projects")).andExpect(jsonPath("$.data[0].id").value("20"));
+    mvc.perform(patch("/projects/20/unpin"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.pinned").value(false))
+        .andExpect(jsonPath("$.data.pinnedAt").value(org.hamcrest.Matchers.nullValue()));
+    mvc.perform(get("/projects")).andExpect(jsonPath("$.data[0].id").value("50"));
+    mvc.perform(patch("/projects/999/pin")).andExpect(status().isNotFound());
   }
 
   @TestConfiguration
