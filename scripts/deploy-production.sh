@@ -95,15 +95,28 @@ echo "Comparing database migrations..."
 PROD_HISTORY=$(migration_history "$PROD_DB")
 STAGING_HISTORY=$(migration_history "$STAGING_DB")
 
-if [[ -z "$PROD_HISTORY" || "$PROD_HISTORY" != "$STAGING_HISTORY" ]]; then
+if [[ -z "$PROD_HISTORY" || -z "$STAGING_HISTORY" ]]; then
+    echo "Database migration history unavailable. Deployment refused." >&2
+    exit 1
+fi
+
+# Staging has already run the candidate image, so it may be ahead of production by the
+# migrations this release introduces. Production must be an exact prefix of staging:
+# every applied migration identical (version, script, checksum), new ones only appended.
+PROD_COUNT=$(printf '%s\n' "$PROD_HISTORY" | wc -l)
+
+if [[ "$(printf '%s\n' "$STAGING_HISTORY" | head -n "$PROD_COUNT")" != "$PROD_HISTORY" ]]; then
     echo "Database migration history mismatch. Deployment refused." >&2
     exit 1
 fi
 
-if grep -q '|f$' <<< "$PROD_HISTORY"; then
+if grep -q '|f$' <<< "$STAGING_HISTORY"; then
     echo "Failed database migration detected." >&2
     exit 1
 fi
+
+PENDING_COUNT=$(( $(printf '%s\n' "$STAGING_HISTORY" | wc -l) - PROD_COUNT ))
+echo "Pending production migrations: $PENDING_COUNT"
 
 echo "Validating production Compose configuration..."
 
@@ -193,7 +206,8 @@ deploy_backend() {
 
     smoke_test 8001 || return 1
 
-    [[ "$(migration_history "$PROD_DB")" == "$PROD_HISTORY" ]] || return 1
+    # Production must end up with exactly the migrations staging applied for this image.
+    [[ "$(migration_history "$PROD_DB")" == "$STAGING_HISTORY" ]] || return 1
 }
 
 record_event "DEPLOY_STARTED" "$OLD_REF" "$IMAGE"
