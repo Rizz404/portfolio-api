@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'platform-cd' }}
+  cancel-in-progress: false
+  queue: max
+
 jobs:
   backend:
     name: Backend
@@ -116,3 +121,26 @@ jobs:
           test "$CONTAINER_RESULT" = "success"
 
           echo "All required CI gates passed"
+
+  delivery:
+    name: Delivery
+    needs: [container, test]
+    if: >-
+      ${{ !cancelled() &&
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
+          needs.container.result == 'success' &&
+          needs.test.result == 'success' }}
+    permissions:
+      contents: read
+      actions: read
+      attestations: read
+    uses: Rizz404/platform-workflows/.github/workflows/delivery.yaml@9af7b77ef688ba7c95fa89c2b786269cecb42da4
+    with:
+      policy: manual
+      metadata: ${{ needs.container.outputs.metadata }}
+      records: true
+    secrets:
+      CD_SSH_KEY: ${{ secrets.CD_SSH_KEY }}
+      CD_KNOWN_HOSTS: ${{ secrets.CD_KNOWN_HOSTS }}
+      CD_APP_PRIVATE_KEY: ${{ secrets.CD_APP_PRIVATE_KEY }}
