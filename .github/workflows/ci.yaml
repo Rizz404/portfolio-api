@@ -79,7 +79,11 @@ jobs:
 
   container:
     name: Container
-    needs: [backend, security]
+    needs: [plan, backend, security]
+    if: >-
+      ${{ !cancelled() && needs.backend.result == 'success' && needs.security.result == 'success' &&
+          ((github.event_name == 'pull_request' && needs.plan.result == 'success' && needs.plan.outputs.container-required == 'true') ||
+           (github.event_name != 'pull_request' && needs.plan.result == 'skipped')) }}
 
     permissions:
       contents: read
@@ -99,28 +103,46 @@ jobs:
     secrets:
       registry-token: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.DOCKERHUB_TOKEN || '' }}
 
+  plan:
+    name: PR validation plan
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+    uses: Rizz404/platform-workflows/.github/workflows/pr-plan.yaml@9af7b77ef688ba7c95fa89c2b786269cecb42da4
+    with:
+      force-full: false
+      fast-paths: '["README\\.md","docs/[^/]+\\.md","src/main/java/.*/(controller|service)/[^/]+\\.java"]'
+
   test:
     name: Build and Test
-    needs: [backend, security, container]
+    needs: [plan, backend, security, container]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
-
+    permissions: {}
     steps:
       - name: Verify required CI gates
-        shell: bash
         env:
-          BACKEND_RESULT: ${{ needs.backend.result }}
-          SECURITY_RESULT: ${{ needs.security.result }}
-          CONTAINER_RESULT: ${{ needs.container.result }}
+          BACKEND: ${{ needs.backend.result }}
+          SECURITY: ${{ needs.security.result }}
+          PLAN: ${{ needs.plan.result }}
+          REQUIRED: ${{ needs.plan.outputs.container-required }}
+          CONTAINER: ${{ needs.container.result }}
+        shell: bash
         run: |
           set -euo pipefail
-
-          test "$BACKEND_RESULT" = "success"
-          test "$SECURITY_RESULT" = "success"
-          test "$CONTAINER_RESULT" = "success"
-
-          echo "All required CI gates passed"
+          test "$BACKEND" = success
+          test "$SECURITY" = success
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            test "$PLAN" = success
+            case "$REQUIRED:$CONTAINER" in
+              true:success|false:skipped|false:success) ;;
+              *) exit 1 ;;
+            esac
+          else
+            test "$PLAN" = skipped
+            test "$CONTAINER" = success
+          fi
 
   delivery:
     name: Delivery
