@@ -17,7 +17,7 @@ concurrency:
 jobs:
   backend:
     name: Backend
-    uses: Rizz404/platform-workflows/.github/workflows/ci-java.yaml@9af7b77ef688ba7c95fa89c2b786269cecb42da4
+    uses: Rizz404/platform-workflows/.github/workflows/ci-java.yaml@1d88daa6ce6cbb6eb47cf39a1f6416437ce6a2a4
     with:
       java-version: "25"
       working-directory: "."
@@ -90,7 +90,7 @@ jobs:
       id-token: write
       attestations: write
 
-    uses: Rizz404/platform-workflows/.github/workflows/container-release.yaml@9af7b77ef688ba7c95fa89c2b786269cecb42da4
+    uses: Rizz404/platform-workflows/.github/workflows/container-release.yaml@1d88daa6ce6cbb6eb47cf39a1f6416437ce6a2a4
     with:
       registry-username: ${{ vars.DOCKERHUB_USERNAME }}
       image-name: docker.io/rizz404/portfolio-api
@@ -108,7 +108,7 @@ jobs:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
-    uses: Rizz404/platform-workflows/.github/workflows/pr-plan.yaml@9af7b77ef688ba7c95fa89c2b786269cecb42da4
+    uses: Rizz404/platform-workflows/.github/workflows/pr-plan.yaml@1d88daa6ce6cbb6eb47cf39a1f6416437ce6a2a4
     with:
       force-full: false
       fast-paths: '["README\\.md","docs/[^/]+\\.md","src/main/java/.*/(controller|service)/[^/]+\\.java"]'
@@ -157,7 +157,7 @@ jobs:
       contents: read
       actions: read
       attestations: read
-    uses: Rizz404/platform-workflows/.github/workflows/delivery.yaml@9af7b77ef688ba7c95fa89c2b786269cecb42da4
+    uses: Rizz404/platform-workflows/.github/workflows/delivery.yaml@1d88daa6ce6cbb6eb47cf39a1f6416437ce6a2a4
     with:
       policy: automatic
       metadata: ${{ needs.container.outputs.metadata }}
