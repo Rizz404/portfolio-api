@@ -18,6 +18,12 @@ Pull requests use risk-based validation:
 - High-risk or unclassified changes also run container build,
   security scanning, and runtime smoke tests.
 - Pull requests never publish or deploy release images.
+- The fast path applies only to modifications of existing files
+that match the application's reviewed allowlist.
+
+Added, deleted, renamed, or unclassified files require full
+container validation. All pushes to `main` always run the
+complete release pipeline regardless of PR classification.
 
 ### Automatic Delivery
 
