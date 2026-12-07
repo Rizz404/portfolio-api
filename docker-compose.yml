@@ -35,8 +35,9 @@ services:
     mem_limit: 128m
 
   backend:
-    # * Image dibuild CI & di-push ke Docker Hub; server cuma pull. BACKEND_IMAGE di-set ke tag SHA
-    # * lewat scripts/deploy.sh biar versi yang jalan selalu bisa dilacak & di-rollback.
+    # Application images are built and validated by shared CI.
+    # Shared CD deploys immutable image digests through compose.release.yaml.
+    # Production promotion and rollback are managed by the shared deployment runtime.
     image: ${BACKEND_IMAGE:-docker.io/rizz404/portfolio-api:latest}
     restart: unless-stopped
     depends_on:
