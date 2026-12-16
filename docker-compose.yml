@@ -2,81 +2,116 @@ services:
   db:
     image: docker.io/library/postgres@sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5
     restart: unless-stopped
+
     environment:
-      POSTGRES_DB: ${DB_NAME}
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME:?DB_NAME is required}
+      POSTGRES_USER: ${DB_USER:?DB_USER is required}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+
     volumes:
       - db_data_pg18:/var/lib/postgresql
+
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      test:
+        [
+          "CMD-SHELL",
+          'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"',
+        ]
       interval: 10s
       timeout: 5s
       retries: 5
+
+    mem_limit: 512m
+    stop_grace_period: 30s
+
     logging:
       driver: json-file
-      options: { max-size: "10m", max-file: "3" }
-    mem_limit: 512m
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   redis:
     image: docker.io/library/redis@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499
     restart: unless-stopped
-    command: redis-server --requirepass ${REDIS_PASSWORD}
+
+    command:
+      - redis-server
+      - --requirepass
+      - ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+
     volumes:
       - redis_data:/data
+
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      test: ["CMD-SHELL", 'test "$$(redis-cli ping)" = PONG']
       interval: 10s
       timeout: 5s
       retries: 5
+
+    mem_limit: 128m
+    stop_grace_period: 30s
+
     logging:
       driver: json-file
-      options: { max-size: "10m", max-file: "3" }
-    mem_limit: 128m
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   backend:
-    # Application images are built and validated by shared CI.
-    # Shared CD deploys immutable image digests through compose.release.yaml.
-    # Production promotion and rollback are managed by the shared deployment runtime.
     image: ${BACKEND_IMAGE:-docker.io/rizz404/portfolio-api:latest}
     restart: unless-stopped
+
     depends_on:
       db:
         condition: service_healthy
-      # * redis cuma butuh container-nya kelar start, gak wajib "healthy" -- biar backend tetep
-      # * bisa jalan meski redis lagi bermasalah/down (lihat MANAGEMENT_HEALTH_REDIS_ENABLED di
-      # * bawah, di-set false biar /actuator/health -- yang dipakai Dockerfile HEALTHCHECK -- gak
-      # * ikut DOWN gara-gara redis).
       redis:
         condition: service_started
+
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      DB_URL: jdbc:postgresql://db:5432/${DB_NAME}?user=${DB_USER}&password=${DB_PASSWORD}
-      JWT_SECRET: ${JWT_SECRET}
-      JWT_EXPIRATION: ${JWT_EXPIRATION}
-      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME}
-      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY}
-      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET}
+
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME:?DB_NAME is required}
+      SPRING_DATASOURCE_USERNAME: ${DB_USER:?DB_USER is required}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      JWT_REFRESH_EXPIRATION: ${JWT_REFRESH_EXPIRATION:-604800000}
+
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:?CLOUDINARY_CLOUD_NAME is required}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:?CLOUDINARY_API_KEY is required}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:?CLOUDINARY_API_SECRET is required}
+
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+
       SPRING_DATA_REDIS_HOST: redis
-      SPRING_DATA_REDIS_PORT: 6379
-      SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD}
-      # * true: status redis tetap dilaporkan di /actuator/health kalau dia hidup. Container ini
-      # * gak kena imbas kalau redis down karena Dockerfile HEALTHCHECK ngecek grup "core" yang
-      # * sengaja exclude redis (lihat application.properties).
+      SPRING_DATA_REDIS_PORT: "6379"
+      SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+
       MANAGEMENT_HEALTH_REDIS_ENABLED: "true"
-      # * APP_PORT juga dipakai app buat nentuin server.port (lihat ENTRYPOINT di Dockerfile),
-      # * jadi host port & port yang didengerin Spring ikut berubah bareng kalau di-override.
+
       APP_PORT: ${APP_PORT:-8080}
-    # * Default bind ke loopback: akses publik lewat reverse proxy (Plesk/nginx). Set APP_BIND=0.0.0.0
-    # * di .env kalau memang mau diekspos langsung.
+
     ports:
       - "${APP_BIND:-127.0.0.1}:${APP_PORT:-8080}:${APP_PORT:-8080}"
-    logging:
-      driver: json-file
-      options: { max-size: "10m", max-file: "3" }
+
+    security_opt:
+      - no-new-privileges:true
+
+    cap_drop:
+      - ALL
+
     mem_limit: 512m
     cpus: 1.0
+    stop_grace_period: 30s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 volumes:
   db_data_pg18:
