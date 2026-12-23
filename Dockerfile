@@ -20,12 +20,14 @@ FROM docker.io/library/eclipse-temurin:25-jre-alpine@sha256:69c2a26e9894016e274c
 
 WORKDIR /app
 
-RUN apk upgrade --no-cache && \
-    apk add --no-cache curl tzdata && \
+RUN apk add --no-cache curl tzdata && \
     addgroup -S spring && adduser -S spring -G spring && \
     mkdir -p /app/logs && chown -R spring:spring /app/logs
 
 COPY --from=build --chown=spring:spring /app/target/*.jar app.jar
+
+# Runs after the app files so application changes also refresh a stale cached upgrade.
+RUN apk upgrade --no-cache
 
 USER spring:spring
 
