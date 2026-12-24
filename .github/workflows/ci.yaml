@@ -56,6 +56,10 @@ jobs:
           ./mvnw --batch-mode --no-transfer-progress dependency:resolve
 
       - name: Scan for exposed secrets
+        # Secrets need no dependency data. Without this, an empty Maven cache makes Trivy download POMs
+        # from Maven Central, which rate limits the runners.
+        env:
+          TRIVY_OFFLINE_SCAN: "true"
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           version: "v0.76.2"
