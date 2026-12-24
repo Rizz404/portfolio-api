@@ -17,15 +17,23 @@ concurrency:
 jobs:
   backend:
     name: Backend
-    uses: Rizz404/platform-workflows/.github/workflows/ci-java.yaml@4c5795c4bcbe34bddd3390ca26895c87e2763bad # v0.8.2
+    needs: plan
+    if: ${{ !cancelled() }}
+    uses: Rizz404/platform-workflows/.github/workflows/ci-java.yaml@e46bcef2fe4f3cd099d37bb0acf90fe393e66088 # v0.10.0
     with:
+      skip: ${{ needs.plan.result == 'success' && needs.plan.outputs.app-changed == 'false' }}
       java-version: "25"
       working-directory: "."
 
   security:
     name: Filesystem Security Scan
+    needs: plan
+    # The job always runs so the required check exists; a non-app change only scans for secrets.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      NON_APP: ${{ needs.plan.result == 'success' && needs.plan.outputs.app-changed == 'false' }}
 
     steps:
       - name: Checkout repository
@@ -34,6 +42,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Java 25
+        if: env.NON_APP != 'true'
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
@@ -41,6 +50,7 @@ jobs:
           cache: maven
 
       - name: Resolve Maven dependencies
+        if: env.NON_APP != 'true'
         run: |
           chmod +x ./mvnw
           ./mvnw --batch-mode --no-transfer-progress dependency:resolve
@@ -58,6 +68,7 @@ jobs:
           cache: "false"
 
       - name: Scan project dependencies
+        if: env.NON_APP != 'true'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           scan-type: "fs"
@@ -71,6 +82,7 @@ jobs:
           cache: "false"
 
       - name: Enforce vulnerability policy
+        if: env.NON_APP != 'true'
         shell: bash
         run: |
           jq -r '.Results[] | .Vulnerabilities[]? | [.Severity, .VulnerabilityID, .PkgName, .InstalledVersion, .FixedVersion] | @tsv' trivy-fs.json
@@ -97,15 +109,15 @@ jobs:
     needs: [plan, backend, security]
     if: >-
       ${{ !cancelled() && needs.backend.result == 'success' && needs.security.result == 'success' &&
-          ((github.event_name == 'pull_request' && needs.plan.result == 'success' && needs.plan.outputs.container-required == 'true') ||
-           (github.event_name != 'pull_request' && needs.plan.result == 'skipped')) }}
+          needs.plan.result == 'success' &&
+          (github.event_name != 'pull_request' || needs.plan.outputs.container-required == 'true') }}
 
     permissions:
       contents: read
       id-token: write
       attestations: write
 
-    uses: Rizz404/platform-workflows/.github/workflows/container-release.yaml@4c5795c4bcbe34bddd3390ca26895c87e2763bad # v0.8.2
+    uses: Rizz404/platform-workflows/.github/workflows/container-release.yaml@e46bcef2fe4f3cd099d37bb0acf90fe393e66088 # v0.10.0
     with:
       registry-username: ${{ vars.DOCKERHUB_USERNAME }}
       image-name: docker.io/rizz404/portfolio-api
@@ -120,13 +132,14 @@ jobs:
 
   plan:
     name: PR validation plan
-    if: github.event_name == 'pull_request'
     permissions:
       contents: read
-    uses: Rizz404/platform-workflows/.github/workflows/pr-plan.yaml@4c5795c4bcbe34bddd3390ca26895c87e2763bad # v0.8.2
+      actions: read
+    uses: Rizz404/platform-workflows/.github/workflows/pr-plan.yaml@e46bcef2fe4f3cd099d37bb0acf90fe393e66088 # v0.10.0
     with:
       force-full: false
       fast-paths: '["README\\.md","docs/[^/]+\\.md","src/main/java/.*/(controller|service)/[^/]+\\.java"]'
+      non-app-paths: '["README\\.md","docs/.*","bruno/.*","\\.github/dependabot\\.yaml"]'
 
   test:
     name: Build and Test
@@ -143,19 +156,23 @@ jobs:
           PLAN: ${{ needs.plan.result }}
           REQUIRED: ${{ needs.plan.outputs.container-required }}
           CONTAINER: ${{ needs.container.result }}
+          APP_CHANGED: ${{ needs.plan.outputs.app-changed }}
         shell: bash
         run: |
           set -euo pipefail
-          test "$BACKEND" = success
           test "$SECURITY" = success
+          test "$PLAN" = success
+          if [[ "$APP_CHANGED" == false ]]; then
+            case "$BACKEND" in success|skipped) ;; *) exit 1 ;; esac
+            case "$CONTAINER" in success|skipped) exit 0 ;; *) exit 1 ;; esac
+          fi
+          test "$BACKEND" = success
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
-            test "$PLAN" = success
             case "$REQUIRED:$CONTAINER" in
               true:success|false:skipped|false:success) ;;
               *) exit 1 ;;
             esac
           else
-            test "$PLAN" = skipped
             test "$CONTAINER" = success
           fi
 
@@ -173,7 +190,7 @@ jobs:
       actions: read
       attestations: read
       id-token: write
-    uses: Rizz404/platform-workflows/.github/workflows/delivery.yaml@4c5795c4bcbe34bddd3390ca26895c87e2763bad # v0.8.2
+    uses: Rizz404/platform-workflows/.github/workflows/delivery.yaml@e46bcef2fe4f3cd099d37bb0acf90fe393e66088 # v0.10.0
     with:
       policy: automatic
       metadata: ${{ needs.container.outputs.metadata }}
