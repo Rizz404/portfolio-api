@@ -242,6 +242,10 @@ schemas are incompatible; such migrations require operator maintenance.
 Database backups are never restored automatically. Do not rebuild or restart
 managed containers manually.
 
+A change that touches only `README.md`, `docs/`, `bruno/`, or
+`.github/dependabot.yaml` runs only the secret scan and is not released.
+**Re-run all jobs** on the newest `main` run releases it anyway.
+
 ## Monitoring
 
 [centralized-monitoring-deployment](https://github.com/Rizz404/centralized-monitoring-deployment)
