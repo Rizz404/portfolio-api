@@ -89,6 +89,21 @@ jobs:
 
           jq -e '(.Results | type == "array" and length > 0) and ([.Results[] | .Vulnerabilities[]? | select(.Severity == "HIGH" or .Severity == "CRITICAL")] | length == 0)' trivy-fs.json
 
+      - name: Show accepted vulnerability countdown
+        if: always()
+        shell: bash
+        run: |
+          [ -f .trivyignore ] || exit 0
+          today=$(date -ud "$(date -u +%F)" +%s)
+          while read -r id expiry _; do
+            [[ "$id" != \#* && "$expiry" == exp:* ]] || continue
+            days=$(( ($(date -ud "${expiry#exp:}" +%s) - today) / 86400 ))
+            message="$id is ignored until ${expiry#exp:} ($days days left)"
+            (( days > 0 )) || message="$id exception expired on ${expiry#exp:}; the scan fails on it again"
+            echo "::warning title=Accepted vulnerability::$message"
+            echo "- $message" >> "$GITHUB_STEP_SUMMARY"
+          done < .trivyignore
+
   container:
     name: Container
     needs: [plan, backend, security]
