@@ -24,7 +24,7 @@ concurrency:
 jobs:
   status:
     if: github.ref == 'refs/heads/main'
-    uses: Rizz404/platform-workflows/.github/workflows/deploy.yaml@462f9de079de58e51653a16e176cb02d95b112e4 # v0.14.0
+    uses: Rizz404/platform-workflows/.github/workflows/deploy.yaml@b31ff86c743b160a306fe775b62e8c080c4bf74a # v0.14.1
     with:
       operation: status
       target: ${{ inputs.target }}
@@ -35,7 +35,7 @@ jobs:
   record:
     needs: status
     if: needs.status.result == 'success'
-    uses: Rizz404/platform-workflows/.github/workflows/deployment-record.yaml@462f9de079de58e51653a16e176cb02d95b112e4 # v0.14.0
+    uses: Rizz404/platform-workflows/.github/workflows/deployment-record.yaml@b31ff86c743b160a306fe775b62e8c080c4bf74a # v0.14.1
     with:
       evidence: ${{ needs.status.outputs.evidence }}
     secrets:
