@@ -1,33 +1,56 @@
 services:
   db:
     image: docker.io/library/postgres@sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5
+
     environment:
       POSTGRES_DB: portfolio_ci
       POSTGRES_USER: portfolio_ci
       POSTGRES_PASSWORD: portfolio_ci_only
+
     healthcheck:
-      test: [CMD-SHELL, "pg_isready -U portfolio_ci -d portfolio_ci"]
+      test:
+        [
+          "CMD-SHELL",
+          'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"',
+        ]
       interval: 3s
       timeout: 3s
       retries: 20
 
+    mem_limit: 512m
+    stop_grace_period: 30s
+
   redis:
     image: docker.io/library/redis@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499
+
     healthcheck:
-      test: [CMD, redis-cli, ping]
+      test: ["CMD-SHELL", 'test "$$(redis-cli ping)" = PONG']
       interval: 3s
       timeout: 3s
       retries: 20
+
+    mem_limit: 128m
+    stop_grace_period: 30s
 
   app:
     image: "${APP_IMAGE:?APP_IMAGE is required}"
     pull_policy: never
+    restart: "no"
+
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
     environment:
       SPRING_PROFILES_ACTIVE: prod
+
       DB_URL: jdbc:postgresql://db:5432/portfolio_ci
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/portfolio_ci
       SPRING_DATASOURCE_USERNAME: portfolio_ci
       SPRING_DATASOURCE_PASSWORD: portfolio_ci_only
+
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: "6379"
 
@@ -40,12 +63,18 @@ services:
       CLOUDINARY_CLOUD_NAME: ci-dummy
       CLOUDINARY_API_KEY: ci-dummy-key
       CLOUDINARY_API_SECRET: ci-dummy-secret
-    depends_on:
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
+
+      APP_PORT: "8080"
+
     ports:
       - "127.0.0.1::8080"
+
     security_opt:
       - no-new-privileges:true
+
+    cap_drop:
+      - ALL
+
+    mem_limit: 512m
+    cpus: 1.0
+    stop_grace_period: 30s
