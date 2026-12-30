@@ -1,0 +1,4 @@
+# Temporary exceptions only. Trivy ignores an entry until its date, then fails the build again.
+# CVE-2026-142242: jjwt-impl <= 0.13.0 has no fixed release. It needs a compressed JWE; JwtService only
+# parses signed tokens (parseSignedClaims). Before the date: check for a fix, replace jjwt, or renew.
+CVE-2026-142242 exp:2027-01-23

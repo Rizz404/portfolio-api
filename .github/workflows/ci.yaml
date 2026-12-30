@@ -17,15 +17,23 @@ concurrency:
 jobs:
   backend:
     name: Backend
-    uses: Rizz404/platform-workflows/.github/workflows/ci-java.yaml@1d88daa6ce6cbb6eb47cf39a1f6416437ce6a2a4
+    needs: plan
+    if: ${{ !cancelled() }}
+    uses: Rizz404/platform-workflows/.github/workflows/ci-java.yaml@b31ff86c743b160a306fe775b62e8c080c4bf74a # v0.14.1
     with:
+      skip: ${{ needs.plan.result == 'success' && needs.plan.outputs.app-changed == 'false' }}
       java-version: "25"
       working-directory: "."
 
   security:
     name: Filesystem Security Scan
+    needs: plan
+    # The job always runs so the required check exists; a non-app change only scans for secrets.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      NON_APP: ${{ needs.plan.result == 'success' && needs.plan.outputs.app-changed == 'false' }}
 
     steps:
       - name: Checkout repository
@@ -34,6 +42,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Java 25
+        if: env.NON_APP != 'true'
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
@@ -41,11 +50,16 @@ jobs:
           cache: maven
 
       - name: Resolve Maven dependencies
+        if: env.NON_APP != 'true'
         run: |
           chmod +x ./mvnw
           ./mvnw --batch-mode --no-transfer-progress dependency:resolve
 
       - name: Scan for exposed secrets
+        # Secrets need no dependency data. Without this, an empty Maven cache makes Trivy download POMs
+        # from Maven Central, which rate limits the runners.
+        env:
+          TRIVY_OFFLINE_SCAN: "true"
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           version: "v0.76.2"
@@ -58,6 +72,7 @@ jobs:
           cache: "false"
 
       - name: Scan project dependencies
+        if: env.NON_APP != 'true'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           scan-type: "fs"
@@ -71,26 +86,42 @@ jobs:
           cache: "false"
 
       - name: Enforce vulnerability policy
+        if: env.NON_APP != 'true'
         shell: bash
         run: |
           jq -r '.Results[] | .Vulnerabilities[]? | [.Severity, .VulnerabilityID, .PkgName, .InstalledVersion, .FixedVersion] | @tsv' trivy-fs.json
 
           jq -e '(.Results | type == "array" and length > 0) and ([.Results[] | .Vulnerabilities[]? | select(.Severity == "HIGH" or .Severity == "CRITICAL")] | length == 0)' trivy-fs.json
 
+      - name: Show accepted vulnerability countdown
+        if: always()
+        shell: bash
+        run: |
+          [ -f .trivyignore ] || exit 0
+          today=$(date -ud "$(date -u +%F)" +%s)
+          while read -r id expiry _; do
+            [[ "$id" != \#* && "$expiry" == exp:* ]] || continue
+            days=$(( ($(date -ud "${expiry#exp:}" +%s) - today) / 86400 ))
+            message="$id is ignored until ${expiry#exp:} ($days days left)"
+            (( days > 0 )) || message="$id exception expired on ${expiry#exp:}; the scan fails on it again"
+            echo "::warning title=Accepted vulnerability::$message"
+            echo "- $message" >> "$GITHUB_STEP_SUMMARY"
+          done < .trivyignore
+
   container:
     name: Container
-    needs: [plan, backend, security]
+    # Runs beside the tests to save time; delivery still waits for all of them through the test gate.
+    needs: plan
     if: >-
-      ${{ !cancelled() && needs.backend.result == 'success' && needs.security.result == 'success' &&
-          ((github.event_name == 'pull_request' && needs.plan.result == 'success' && needs.plan.outputs.container-required == 'true') ||
-           (github.event_name != 'pull_request' && needs.plan.result == 'skipped')) }}
+      ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.app-changed != 'false' &&
+          (github.event_name != 'pull_request' || needs.plan.outputs.container-required == 'true') }}
 
     permissions:
       contents: read
       id-token: write
       attestations: write
 
-    uses: Rizz404/platform-workflows/.github/workflows/container-release.yaml@1d88daa6ce6cbb6eb47cf39a1f6416437ce6a2a4
+    uses: Rizz404/platform-workflows/.github/workflows/container-release.yaml@b31ff86c743b160a306fe775b62e8c080c4bf74a # v0.14.1
     with:
       registry-username: ${{ vars.DOCKERHUB_USERNAME }}
       image-name: docker.io/rizz404/portfolio-api
@@ -99,19 +130,23 @@ jobs:
       container-port: 8080
       health-path: /api/v1/actuator/health/core
       smoke-compose-file: compose.ci-smoke.yaml
+      flash: ${{ needs.plan.outputs.flash == 'true' }}
       publish: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     secrets:
       registry-token: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.DOCKERHUB_TOKEN || '' }}
 
   plan:
     name: PR validation plan
-    if: github.event_name == 'pull_request'
     permissions:
       contents: read
-    uses: Rizz404/platform-workflows/.github/workflows/pr-plan.yaml@1d88daa6ce6cbb6eb47cf39a1f6416437ce6a2a4
+      actions: read
+      pull-requests: read
+    uses: Rizz404/platform-workflows/.github/workflows/pr-plan.yaml@b31ff86c743b160a306fe775b62e8c080c4bf74a # v0.14.1
     with:
       force-full: false
+      flash-label: flash
       fast-paths: '["README\\.md","docs/[^/]+\\.md","src/main/java/.*/(controller|service)/[^/]+\\.java"]'
+      non-app-paths: '["README\\.md","docs/.*","bruno/.*","\\.github/dependabot\\.yaml"]'
 
   test:
     name: Build and Test
@@ -128,25 +163,40 @@ jobs:
           PLAN: ${{ needs.plan.result }}
           REQUIRED: ${{ needs.plan.outputs.container-required }}
           CONTAINER: ${{ needs.container.result }}
+          APP_CHANGED: ${{ needs.plan.outputs.app-changed }}
         shell: bash
         run: |
           set -euo pipefail
-          test "$BACKEND" = success
           test "$SECURITY" = success
+          test "$PLAN" = success
+          if [[ "$APP_CHANGED" == false ]]; then
+            case "$BACKEND" in success|skipped) ;; *) exit 1 ;; esac
+            case "$CONTAINER" in success|skipped) exit 0 ;; *) exit 1 ;; esac
+          fi
+          test "$BACKEND" = success
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
-            test "$PLAN" = success
             case "$REQUIRED:$CONTAINER" in
               true:success|false:skipped|false:success) ;;
               *) exit 1 ;;
             esac
           else
-            test "$PLAN" = skipped
             test "$CONTAINER" = success
           fi
 
+  # A flash release skips this scan before the deployment, so it runs beside it.
+  image-scan:
+    name: Image Scan
+    needs: [plan, container]
+    if: ${{ !cancelled() && needs.container.result == 'success' && needs.plan.outputs.flash == 'true' }}
+    permissions:
+      contents: read
+    uses: Rizz404/platform-workflows/.github/workflows/image-scan.yaml@b31ff86c743b160a306fe775b62e8c080c4bf74a # v0.14.1
+    with:
+      image: ${{ needs.container.outputs.image-digest }}
+
   delivery:
     name: Delivery
-    needs: [container, test]
+    needs: [plan, container, test]
     if: >-
       ${{ !cancelled() &&
           github.event_name == 'push' &&
@@ -157,9 +207,11 @@ jobs:
       contents: read
       actions: read
       attestations: read
-    uses: Rizz404/platform-workflows/.github/workflows/delivery.yaml@1d88daa6ce6cbb6eb47cf39a1f6416437ce6a2a4
+      id-token: write
+    uses: Rizz404/platform-workflows/.github/workflows/delivery.yaml@b31ff86c743b160a306fe775b62e8c080c4bf74a # v0.14.1
     with:
       policy: automatic
+      flash: ${{ needs.plan.outputs.flash == 'true' }}
       metadata: ${{ needs.container.outputs.metadata }}
       records: true
     secrets:

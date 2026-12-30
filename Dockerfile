@@ -20,19 +20,21 @@ FROM docker.io/library/eclipse-temurin:25-jre-alpine@sha256:69c2a26e9894016e274c
 
 WORKDIR /app
 
-RUN apk upgrade --no-cache \
-    && apk add --no-cache curl tzdata \
-    && addgroup -S app \
-    && adduser -S -D -H -G app app
+RUN apk add --no-cache curl tzdata \
+    && addgroup -S spring \
+    && adduser -S -D -H -G spring spring
 
 COPY --from=build /app/target/*.jar /app/app.jar
 
 RUN chmod 0444 /app/app.jar
 
+# Runs after the app files so application changes also refresh a stale cached upgrade.
+RUN apk upgrade --no-cache
+
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=75.0" \
     APP_PORT=8080
 
-USER app:app
+USER spring:spring
 
 RUN test "$(id -u)" != "0" \
     && test "$(id -g)" != "0" \
