@@ -42,5 +42,5 @@ docs: |-
   so this returns whichever account is currently authenticated, not the Budi fixture
   from `setup - register fixture user`.
 
-  Requires a valid TOKEN to already be set, e.g. by running auth/register or
+  Requires a valid TOKEN to already be set, e.g. by running
   auth/login first in this session.

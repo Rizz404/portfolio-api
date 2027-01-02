@@ -53,7 +53,7 @@ settings:
 
 docs: |-
   Exercises UserController.updateCurrentUserJson / UserService.updateCurrentUser(...,
-  restrictSelfFields=true). Unlike `update by id` (which lets an authenticated caller
+  restrictSelfFields=true). Unlike `update by id` (which lets an admin
   patch *any* user by id, including role/provider), this endpoint always reverts
   role/provider to their pre-update values no matter what the request body sends -
   the self-service update can't be used to self-promote to ADMIN or spoof the auth

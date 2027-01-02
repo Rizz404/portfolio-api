@@ -56,10 +56,6 @@ docs: |-
   only hits updateUserJson). Replacing profilePictFile also exercises the branch in
   UserService.updateUser that deletes the old profile picture from Cloudinary first.
 
-  Like `update by id`, UserMapper.updateEntityFromRequest overwrites every field
-  including `password` with no null-ignore strategy. This body has no `password` key,
-  so Jackson binds it to null the same as an explicit null would, meaning this request
-  also nulls out the fixture user's password hash - there's no way to avoid that on
-  this endpoint short of resending the original hash, which we don't have.
+  `password` is omitted, so the stored password is kept.
 
   Depends on `create - multipart` having run first so `userMultipartId` is set.

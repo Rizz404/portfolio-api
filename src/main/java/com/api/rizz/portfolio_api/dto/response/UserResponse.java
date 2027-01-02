@@ -12,7 +12,6 @@ public record UserResponse(
     String nickname,
     String fullName,
     String email,
-    String password,
     Role role,
     AuthProvider provider,
     String profilePict,

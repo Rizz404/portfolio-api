@@ -24,6 +24,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -36,6 +37,7 @@ public class UserService {
   private final UserMapper userMapper;
   private final SnowflakeGenerator snowflakeGenerator;
   private final FileUploadService fileUploadService;
+  private final PasswordEncoder passwordEncoder;
 
   private List<UserTranslation> buildTranslations(
       List<UserTranslationRequest> requests, User user) {
@@ -45,6 +47,13 @@ public class UserService {
           UserTranslation.builder().user(user).locale(t.locale()).bio(t.bio()).build());
     }
     return translations;
+  }
+
+  // * Password kosong berarti tidak diubah
+  private void setPassword(User user, String rawPassword) {
+    if (rawPassword != null) {
+      user.setPassword(passwordEncoder.encode(rawPassword));
+    }
   }
 
   // * Update translations locale yang sama in-place (bukan clear()+addAll()) - clear+addAll bikin
@@ -80,6 +89,7 @@ public class UserService {
       User user = userMapper.toEntity(userRequest);
 
       user.setId(newId);
+      setPassword(user, userRequest.password());
       user.setTranslations(buildTranslations(userRequest.translations(), user));
 
       boolean hasStringUrl =
@@ -249,6 +259,7 @@ public class UserService {
 
       // * Update data entity lama pakai data request baru
       userMapper.updateEntityFromRequest(userRequest, user);
+      setPassword(user, userRequest.password());
 
       if (restrictSelfFields) {
         // * Field privileged dikembalikan ke nilai lama, apapun yang dikirim di request

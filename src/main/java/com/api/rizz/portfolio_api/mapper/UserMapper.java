@@ -17,7 +17,9 @@ import org.springframework.context.i18n.LocaleContextHolder;
 public interface UserMapper {
 
   // * translations dibangun manual di Service (butuh back-reference ke User & locale fallback)
+  // * password di-hash di UserService, jangan disalin mentah dari request
   @Mapping(target = "translations", ignore = true)
+  @Mapping(target = "password", ignore = true)
   User toEntity(UserRequest request);
 
   // * MapStruct otomatis ubah Long ID ke String ID karena nama variabelnya sama!
@@ -29,6 +31,7 @@ public interface UserMapper {
   UserResponse toResponse(User entity);
 
   @Mapping(target = "translations", ignore = true)
+  @Mapping(target = "password", ignore = true)
   void updateEntityFromRequest(UserRequest request, @MappingTarget User entity);
 
   default LanguageCode currentLocale() {

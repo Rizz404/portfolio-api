@@ -31,7 +31,7 @@ public class ProfileController {
         new SuccessResponse<>("Profile retrieved", profileService.getProfile()));
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
   public ResponseEntity<SuccessResponse<ProfileResponse>> updateProfileJson(
       @Valid @RequestBody ProfileRequest request) {
@@ -40,7 +40,7 @@ public class ProfileController {
             "Profile updated", profileService.updateProfile(request, null, null, null)));
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PutMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   public ResponseEntity<SuccessResponse<ProfileResponse>> updateProfileMultipart(
       @Valid @RequestPart("data") ProfileRequest request,

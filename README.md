@@ -12,7 +12,8 @@ Indonesian translations.
 - JSON and `multipart/form-data` variants for resources with images or files,
   stored in Cloudinary.
 - JWT authentication with access and refresh tokens. Read endpoints are
-  public; write operations require authentication.
+  public, except `/users`; write operations require the `ADMIN` role. There is
+  no public registration.
 - Page-based and cursor-based pagination, filtering, and sorting. See
   [docs/advanced-filtering.md](docs/advanced-filtering.md).
 - Locale resolution from the `Accept-Language` header (`en`, `id`) with
@@ -148,7 +149,7 @@ All paths are relative to `/api/v1`.
 
 | Resource | Endpoints |
 | --- | --- |
-| Authentication | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh` |
+| Authentication | `POST /auth/login`, `POST /auth/refresh` |
 | Profile | `GET /profile`, `PUT /profile` |
 | Projects | `GET /projects`, `GET /projects/{id}`, `POST /projects`, `POST /projects/batch`, `PATCH /projects/{id}`, `PATCH /projects/{id}/pin`, `PATCH /projects/{id}/unpin`, `DELETE /projects/{id}`, `DELETE /projects/batch` |
 | Skills, experiences, blogs, uses, blog attachments | `GET`, `GET /{id}`, `POST`, `PATCH /{id}`, `DELETE /{id}`, `DELETE /batch` under `/skills`, `/experiences`, `/blogs`, `/uses`, `/blog-attachments` |

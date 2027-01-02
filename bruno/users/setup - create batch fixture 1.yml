@@ -40,6 +40,5 @@ settings:
   maxRedirects: 5
 
 docs: |-
-  Throwaway user created via createUserMultipart (createUserJson is blocked by the
-  malformed @PreAuthorize, see `create`) only so `delete - batch` has real ids to
-  delete. No profilePictFile part is sent - it's optional.
+  Throwaway user so `delete - batch` has real ids to delete. No profilePictFile part is
+  sent - it's optional.

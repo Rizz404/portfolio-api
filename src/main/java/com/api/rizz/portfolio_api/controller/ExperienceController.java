@@ -34,7 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ExperienceController {
   final ExperienceService experienceService;
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PostMapping("")
   public ResponseEntity<SuccessResponse<ExperienceResponse>> createExperience(
       @Valid @RequestBody ExperienceRequest request) {
@@ -117,7 +117,7 @@ public class ExperienceController {
     return ResponseEntity.ok(successResponse);
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PatchMapping("/{id}")
   public ResponseEntity<SuccessResponse<ExperienceResponse>> updateExperience(
       @PathVariable("id") Long id, @Valid @RequestBody ExperienceRequest request) {
@@ -128,7 +128,7 @@ public class ExperienceController {
     return ResponseEntity.ok(successResponse);
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @DeleteMapping("/{id}")
   public ResponseEntity<SuccessResponse<String>> deleteExperience(@PathVariable("id") Long id) {
     experienceService.deleteExperience(id);
@@ -138,7 +138,7 @@ public class ExperienceController {
     return ResponseEntity.ok(successResponse);
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @DeleteMapping("/batch")
   public ResponseEntity<SuccessResponse<String>> deleteExperienceBatch(
       @Valid @RequestBody BatchDeleteRequest request) {

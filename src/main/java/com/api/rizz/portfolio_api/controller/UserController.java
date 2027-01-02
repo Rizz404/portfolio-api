@@ -38,8 +38,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class UserController {
   final UserService userService;
 
-  // * Jangan dihiraukan dulu soal role soalnya ini kan web portfolio
-  @PreAuthorize("hasRole('USER', 'ADMIN')")
+  @PreAuthorize("hasRole('ADMIN')")
   @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
   public ResponseEntity<SuccessResponse<UserResponse>> createUserJson(
       @Valid @RequestBody UserRequest request) {
@@ -51,7 +50,7 @@ public class UserController {
     return ResponseEntity.status(HttpStatus.CREATED).body(successResponse);
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   public ResponseEntity<SuccessResponse<UserResponse>> createUserMultipart(
       @Valid @RequestPart("data") UserRequest request,
@@ -64,6 +63,7 @@ public class UserController {
     return ResponseEntity.status(HttpStatus.CREATED).body(successResponse);
   }
 
+  @PreAuthorize("hasRole('ADMIN')")
   @GetMapping("")
   public ResponseEntity<?> findAllUsers(
       @RequestParam(required = false) String search,
@@ -135,6 +135,7 @@ public class UserController {
     return ResponseEntity.ok(successResponse);
   }
 
+  @PreAuthorize("hasRole('ADMIN')")
   @GetMapping("/{id}")
   public ResponseEntity<SuccessResponse<UserResponse>> findUserById(@PathVariable("id") Long id) {
     UserResponse userResponse = userService.findUserById(id);
@@ -144,7 +145,7 @@ public class UserController {
     return ResponseEntity.ok(successResponse);
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PatchMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
   public ResponseEntity<SuccessResponse<UserResponse>> updateUserJson(
       @PathVariable("id") Long id, @Valid @RequestBody UserRequest request) {
@@ -157,7 +158,7 @@ public class UserController {
   }
 
   // Endpoint untuk update berbasis Multipart
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PatchMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   public ResponseEntity<SuccessResponse<UserResponse>> updateUserMultipart(
       @PathVariable("id") Long id,
@@ -199,7 +200,7 @@ public class UserController {
     return ResponseEntity.ok(successResponse);
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @DeleteMapping("/{id}")
   public ResponseEntity<SuccessResponse<String>> deleteUser(@PathVariable("id") Long id) {
     userService.deleteUser(id);
@@ -209,7 +210,7 @@ public class UserController {
     return ResponseEntity.ok(successResponse);
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @DeleteMapping("/batch")
   public ResponseEntity<SuccessResponse<String>> deleteUserBatch(
       @Valid @RequestBody BatchDeleteRequest request) {

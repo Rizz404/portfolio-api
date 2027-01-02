@@ -55,10 +55,7 @@ settings:
   maxRedirects: 5
 
 docs: |-
-  Unlike `create` (createUserJson, blocked by the malformed
-  @PreAuthorize("hasRole('USER', 'ADMIN')")), createUserMultipart is only guarded by
-  @PreAuthorize("isAuthenticated()"), so this one actually works and is a second,
-  independent way to provision a user (besides /auth/register).
+  Requires the ADMIN role, like every other write endpoint.
 
   The "data" text part must be sent with contentType: application/json, otherwise
   Spring can't deserialize the @RequestPart("data") UserRequest - including its
