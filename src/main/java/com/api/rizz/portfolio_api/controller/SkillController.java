@@ -36,7 +36,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class SkillController {
   final SkillService skillService;
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
   public ResponseEntity<SuccessResponse<SkillResponse>> createSkillJson(
       @Valid @RequestBody SkillRequest request) {
@@ -48,7 +48,7 @@ public class SkillController {
     return ResponseEntity.status(HttpStatus.CREATED).body(successResponse);
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   public ResponseEntity<SuccessResponse<SkillResponse>> createSkillMultipart(
       @Valid @RequestPart("data") SkillRequest request,
@@ -127,7 +127,7 @@ public class SkillController {
     return ResponseEntity.ok(successResponse);
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PatchMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
   public ResponseEntity<SuccessResponse<SkillResponse>> updateSkillJson(
       @PathVariable("id") Long id, @Valid @RequestBody SkillRequest request) {
@@ -140,7 +140,7 @@ public class SkillController {
   }
 
   // Endpoint untuk update berbasis Multipart
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PatchMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   public ResponseEntity<SuccessResponse<SkillResponse>> updateSkillMultipart(
       @PathVariable("id") Long id,
@@ -154,7 +154,7 @@ public class SkillController {
     return ResponseEntity.ok(successResponse);
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @DeleteMapping("/{id}")
   public ResponseEntity<SuccessResponse<String>> deleteSkill(@PathVariable("id") Long id) {
     skillService.deleteSkill(id);
@@ -164,7 +164,7 @@ public class SkillController {
     return ResponseEntity.ok(successResponse);
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @DeleteMapping("/batch")
   public ResponseEntity<SuccessResponse<String>> deleteSkillBatch(
       @Valid @RequestBody BatchDeleteRequest request) {

@@ -36,7 +36,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class BlogController {
   final BlogService blogService;
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
   public ResponseEntity<SuccessResponse<BlogResponse>> createBlogJson(
       @Valid @RequestBody BlogRequest request) {
@@ -48,7 +48,7 @@ public class BlogController {
     return ResponseEntity.status(HttpStatus.CREATED).body(successResponse);
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   public ResponseEntity<SuccessResponse<BlogResponse>> createBlogMultipart(
       @Valid @RequestPart("data") BlogRequest request,
@@ -126,7 +126,7 @@ public class BlogController {
     return ResponseEntity.ok(successResponse);
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PatchMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
   public ResponseEntity<SuccessResponse<BlogResponse>> updateBlogJson(
       @PathVariable("id") Long id, @Valid @RequestBody BlogRequest request) {
@@ -139,7 +139,7 @@ public class BlogController {
   }
 
   // Endpoint untuk update berbasis Multipart
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PatchMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   public ResponseEntity<SuccessResponse<BlogResponse>> updateBlogMultipart(
       @PathVariable("id") Long id,
@@ -155,7 +155,7 @@ public class BlogController {
     return ResponseEntity.ok(successResponse);
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @DeleteMapping("/{id}")
   public ResponseEntity<SuccessResponse<String>> deleteBlog(@PathVariable("id") Long id) {
     blogService.deleteBlog(id);
@@ -165,7 +165,7 @@ public class BlogController {
     return ResponseEntity.ok(successResponse);
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @DeleteMapping("/batch")
   public ResponseEntity<SuccessResponse<String>> deleteBlogBatch(
       @Valid @RequestBody BatchDeleteRequest request) {

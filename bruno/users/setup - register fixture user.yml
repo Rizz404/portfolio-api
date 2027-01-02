@@ -5,15 +5,17 @@ info:
 
 http:
   method: POST
-  url: "{{BASE_URL}}/auth/register"
+  url: "{{BASE_URL}}/users"
   body:
     type: json
     data: |-
       {
         "email": "budi.pratama@example.com",
         "password": "SuperSecret123!",
-        "confirmPassword": "SuperSecret123!",
-        "nickname": "Budi"
+        "nickname": "Budi",
+        "role": "USER",
+        "provider": "LOCAL",
+        "translations": [{ "locale": "en" }]
       }
   auth: inherit
 
@@ -24,9 +26,9 @@ runtime:
         test("fixture user should be created", function () {
           expect(res.getStatus()).to.equal(201);
           const body = res.getBody();
-          expect(body.data.user).to.have.property("id");
+          expect(body.data).to.have.property("id");
 
-          bru.setVar("testUserId", body.data.user.id);
+          bru.setVar("testUserId", body.data.id);
         });
 
 settings:
@@ -36,14 +38,5 @@ settings:
   maxRedirects: 5
 
 docs: |-
-  UserController.createUserJson is guarded by @PreAuthorize("hasRole('USER', 'ADMIN')"),
-  which is malformed (see `create`) and currently always fails, so it cannot be used to
-  provision a fixture user. This request goes through /auth/register instead, which
-  creates a real row via AuthService and is a reliable way to get a usable user id for
-  the rest of this folder. Cleaned up by `delete by id`.
-
-  This deliberately does NOT overwrite the `TOKEN` environment variable (unlike
-  auth/register.yml) - `get me`/`update me` in this folder exercise whichever
-  account the collection's shared TOKEN currently belongs to (normally the one set
-  up by running the `auth` folder first), not this Budi fixture. Budi is purely a
-  data target for the by-id endpoints below.
+  Creates the Budi user as an admin. Requires TOKEN from `auth/login`. Cleaned up by
+  `delete by id`. It does not change TOKEN.

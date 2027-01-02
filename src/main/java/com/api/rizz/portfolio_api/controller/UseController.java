@@ -36,7 +36,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class UseController {
   final UseService useService;
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
   public ResponseEntity<SuccessResponse<UseResponse>> createUseJson(
       @Valid @RequestBody UseRequest request) {
@@ -48,7 +48,7 @@ public class UseController {
     return ResponseEntity.status(HttpStatus.CREATED).body(successResponse);
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   public ResponseEntity<SuccessResponse<UseResponse>> createUseMultipart(
       @Valid @RequestPart("data") UseRequest request,
@@ -128,7 +128,7 @@ public class UseController {
     return ResponseEntity.ok(successResponse);
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PatchMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
   public ResponseEntity<SuccessResponse<UseResponse>> updateUseJson(
       @PathVariable("id") Long id, @Valid @RequestBody UseRequest request) {
@@ -141,7 +141,7 @@ public class UseController {
   }
 
   // Endpoint untuk update berbasis Multipart
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PatchMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   public ResponseEntity<SuccessResponse<UseResponse>> updateUseMultipart(
       @PathVariable("id") Long id,
@@ -157,7 +157,7 @@ public class UseController {
     return ResponseEntity.ok(successResponse);
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @DeleteMapping("/{id}")
   public ResponseEntity<SuccessResponse<String>> deleteUse(@PathVariable("id") Long id) {
     useService.deleteUse(id);
@@ -167,7 +167,7 @@ public class UseController {
     return ResponseEntity.ok(successResponse);
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @DeleteMapping("/batch")
   public ResponseEntity<SuccessResponse<String>> deleteUseBatch(
       @Valid @RequestBody BatchDeleteRequest request) {

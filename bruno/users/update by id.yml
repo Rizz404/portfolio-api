@@ -46,8 +46,5 @@ settings:
   maxRedirects: 5
 
 docs: |-
-  UserMapper.updateEntityFromRequest has no null-ignore strategy and overwrites every
-  field, including `password` (there's no @NotBlank on it), so a partial patch here
-  would null out the fixture user's password hash. Send the full body (keeping `email`
-  identical, since it's a unique column) rather than a partial patch. bio now lives in
-  `translations` rather than as a flat field.
+  Overwrites every field except `password`, which is kept when omitted and hashed when
+  sent. Send the full body rather than a partial patch. bio lives in `translations`.

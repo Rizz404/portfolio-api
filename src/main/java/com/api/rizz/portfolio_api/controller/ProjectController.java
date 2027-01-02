@@ -40,7 +40,7 @@ public class ProjectController {
 
   // * String kosong = /projects bisa juga @PostMapping doang kalo
   // * @PostMapping("/") = /projects/
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
   public ResponseEntity<SuccessResponse<ProjectResponse>> createProjectJson(
       @Valid @RequestBody ProjectRequest request) {
@@ -52,7 +52,7 @@ public class ProjectController {
     return ResponseEntity.status(HttpStatus.CREATED).body(successResponse);
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   public ResponseEntity<SuccessResponse<ProjectResponse>> createProjectMultipart(
       @Valid @RequestPart("data") ProjectRequest request,
@@ -68,7 +68,7 @@ public class ProjectController {
 
   // * Create banyak project sekaligus (JSON only, all-or-nothing). Setiap item punya translations
   // * sendiri, sama seperti POST /projects biasa.
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PostMapping(value = "/batch", consumes = MediaType.APPLICATION_JSON_VALUE)
   public ResponseEntity<SuccessResponse<List<ProjectResponse>>> createProjectBatch(
       @Valid @RequestBody BatchProjectRequest request) {
@@ -150,7 +150,7 @@ public class ProjectController {
     return ResponseEntity.ok(successResponse);
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PatchMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
   public ResponseEntity<SuccessResponse<ProjectResponse>> updateProjectJson(
       @PathVariable("id") Long id, @Valid @RequestBody ProjectRequest request) {
@@ -163,7 +163,7 @@ public class ProjectController {
   }
 
   // Endpoint untuk update berbasis Multipart
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PatchMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   public ResponseEntity<SuccessResponse<ProjectResponse>> updateProjectMultipart(
       @PathVariable("id") Long id,
@@ -179,14 +179,14 @@ public class ProjectController {
     return ResponseEntity.ok(successResponse);
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PatchMapping("/{id}/pin")
   public ResponseEntity<SuccessResponse<ProjectResponse>> pinProject(@PathVariable("id") Long id) {
     return ResponseEntity.ok(
         new SuccessResponse<>("Project pinned", projectService.pinProject(id)));
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PatchMapping("/{id}/unpin")
   public ResponseEntity<SuccessResponse<ProjectResponse>> unpinProject(
       @PathVariable("id") Long id) {
@@ -194,7 +194,7 @@ public class ProjectController {
         new SuccessResponse<>("Project unpinned", projectService.unpinProject(id)));
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @DeleteMapping("/{id}")
   public ResponseEntity<SuccessResponse<String>> deleteProject(@PathVariable("id") Long id) {
     projectService.deleteProject(id);
@@ -204,7 +204,7 @@ public class ProjectController {
     return ResponseEntity.ok(successResponse);
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @DeleteMapping("/batch")
   public ResponseEntity<SuccessResponse<String>> deleteProjectBatch(
       @Valid @RequestBody BatchDeleteRequest request) {

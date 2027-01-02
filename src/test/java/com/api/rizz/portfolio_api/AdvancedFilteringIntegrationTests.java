@@ -717,6 +717,11 @@ class AdvancedFilteringIntegrationTests {
     }
 
     @Bean
+    org.springframework.security.crypto.password.PasswordEncoder passwordEncoder() {
+      return new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder();
+    }
+
+    @Bean
     FileUploadService fileUploadService() {
       return org.mockito.Mockito.mock(FileUploadService.class);
     }

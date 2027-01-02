@@ -33,7 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class BlogAttachmentController {
   final BlogAttachmentService blogAttachmentService;
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PostMapping("")
   public ResponseEntity<SuccessResponse<BlogAttachmentResponse>> createBlogAttachment(
       @Valid @RequestBody BlogAttachmentRequest request) {
@@ -113,7 +113,7 @@ public class BlogAttachmentController {
     return ResponseEntity.ok(successResponse);
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @PatchMapping("/{id}")
   public ResponseEntity<SuccessResponse<BlogAttachmentResponse>> updateBlogAttachment(
       @PathVariable("id") Long id, @Valid @RequestBody BlogAttachmentRequest request) {
@@ -125,7 +125,7 @@ public class BlogAttachmentController {
     return ResponseEntity.ok(successResponse);
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @DeleteMapping("/{id}")
   public ResponseEntity<SuccessResponse<String>> deleteBlogAttachment(@PathVariable("id") Long id) {
     blogAttachmentService.deleteBlogAttachment(id);
@@ -136,7 +136,7 @@ public class BlogAttachmentController {
     return ResponseEntity.ok(successResponse);
   }
 
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   @DeleteMapping("/batch")
   public ResponseEntity<SuccessResponse<String>> deleteBlogAttachmentBatch(
       @Valid @RequestBody BatchDeleteRequest request) {
