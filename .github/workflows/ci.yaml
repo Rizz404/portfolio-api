@@ -15,11 +15,24 @@ concurrency:
   queue: max
 
 jobs:
+  plan:
+    name: PR validation plan
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    uses: Rizz404/platform-workflows/.github/workflows/pr-plan.yaml@30646228f44f33f072e8aca2b3bb416b92f726b4 # v0.15.0
+    with:
+      force-full: false
+      flash-label: flash
+      fast-paths: '["README\\.md","docs/[^/]+\\.md","src/main/java/.*/(controller|service)/[^/]+\\.java"]'
+      non-app-paths: '["README\\.md","docs/.*","bruno/.*","\\.github/dependabot\\.yaml"]'
+
   backend:
     name: Backend
     needs: plan
     if: ${{ !cancelled() }}
-    uses: Rizz404/platform-workflows/.github/workflows/ci-java.yaml@b31ff86c743b160a306fe775b62e8c080c4bf74a # v0.14.1
+    uses: Rizz404/platform-workflows/.github/workflows/ci-java.yaml@30646228f44f33f072e8aca2b3bb416b92f726b4 # v0.15.0
     with:
       skip: ${{ needs.plan.result == 'success' && needs.plan.outputs.app-changed == 'false' }}
       java-version: "25"
@@ -121,7 +134,7 @@ jobs:
       id-token: write
       attestations: write
 
-    uses: Rizz404/platform-workflows/.github/workflows/container-release.yaml@b31ff86c743b160a306fe775b62e8c080c4bf74a # v0.14.1
+    uses: Rizz404/platform-workflows/.github/workflows/container-release.yaml@30646228f44f33f072e8aca2b3bb416b92f726b4 # v0.15.0
     with:
       registry-username: ${{ vars.DOCKERHUB_USERNAME }}
       image-name: docker.io/rizz404/portfolio-api
@@ -134,19 +147,6 @@ jobs:
       publish: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     secrets:
       registry-token: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.DOCKERHUB_TOKEN || '' }}
-
-  plan:
-    name: PR validation plan
-    permissions:
-      contents: read
-      actions: read
-      pull-requests: read
-    uses: Rizz404/platform-workflows/.github/workflows/pr-plan.yaml@b31ff86c743b160a306fe775b62e8c080c4bf74a # v0.14.1
-    with:
-      force-full: false
-      flash-label: flash
-      fast-paths: '["README\\.md","docs/[^/]+\\.md","src/main/java/.*/(controller|service)/[^/]+\\.java"]'
-      non-app-paths: '["README\\.md","docs/.*","bruno/.*","\\.github/dependabot\\.yaml"]'
 
   test:
     name: Build and Test
@@ -190,7 +190,7 @@ jobs:
     if: ${{ !cancelled() && needs.container.result == 'success' && needs.plan.outputs.flash == 'true' }}
     permissions:
       contents: read
-    uses: Rizz404/platform-workflows/.github/workflows/image-scan.yaml@b31ff86c743b160a306fe775b62e8c080c4bf74a # v0.14.1
+    uses: Rizz404/platform-workflows/.github/workflows/image-scan.yaml@30646228f44f33f072e8aca2b3bb416b92f726b4 # v0.15.0
     with:
       image: ${{ needs.container.outputs.image-digest }}
 
@@ -208,7 +208,7 @@ jobs:
       actions: read
       attestations: read
       id-token: write
-    uses: Rizz404/platform-workflows/.github/workflows/delivery.yaml@b31ff86c743b160a306fe775b62e8c080c4bf74a # v0.14.1
+    uses: Rizz404/platform-workflows/.github/workflows/delivery.yaml@30646228f44f33f072e8aca2b3bb416b92f726b4 # v0.15.0
     with:
       policy: automatic
       flash: ${{ needs.plan.outputs.flash == 'true' }}
